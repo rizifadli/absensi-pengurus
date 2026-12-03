@@ -62,7 +62,7 @@ Setelah mengubah Environment Variables, lakukan redeploy. Jika mengganti secret,
 - Validasi jarak GPS dilakukan di backend. GPS browser masih dapat dipalsukan; radius bukan jaminan anti-spoofing.
 - Selfie disimpan sebagai file privat di Google Drive. Pimpinan melihat foto melalui endpoint yang memeriksa role.
 - Ustadz hanya dapat melihat riwayat sendiri. Daftar jadwal dan nama petugas dapat dilihat sesuai kebutuhan operasional.
-- Dashboard pimpinan melakukan polling 15 detik (near real-time), bukan streaming real-time.
+- Dashboard pimpinan melakukan polling 30 detik hanya saat tab browser terlihat (near real-time), bukan streaming real-time. Filter nama/status/jadwal diproses lokal tanpa request baru ke server.
 - Jadwal lintas tengah malam didukung secara dasar untuk identitas tanggal sesi. Uji jadwal Patroli dan aturan toleransinya secara khusus sebelum pemakaian produksi.
 - Permintaan absensi dilindungi `LockService` untuk mengurangi risiko double-submit.
 - Status terlambat dihitung dari jam mulai + toleransi. Jam operasional yang sebenarnya tetap perlu disetel oleh pengelola.
@@ -82,7 +82,7 @@ Setelah mengubah Environment Variables, lakukan redeploy. Jika mengganti secret,
 - [ ] Absensi masuk/pulang ganda ditolak.
 - [ ] Absensi pulang ditolak jika belum ada absensi masuk.
 - [ ] Foto hanya dapat dilihat pimpinan.
-- [ ] Dashboard pimpinan memperbarui data setelah maksimal sekitar 15 detik.
+- [ ] Dashboard pimpinan memperbarui data secara berkala sekitar 30 detik saat tab terlihat.
 - [ ] CSV sesuai filter.
 - [ ] Uji di ponsel Android dan desktop melalui HTTPS.
 
@@ -96,7 +96,7 @@ Setelah mengubah Environment Variables, lakukan redeploy. Jika mengganti secret,
 
 **Koordinat pondok belum diatur** — login pimpinan dan isi latitude/longitude di Pengaturan.
 
-**Folder foto Drive belum diatur** — jalankan `setupDatabase()` sekali lagi sebagai pemilik Apps Script. Fungsi tidak membuat folder baru jika ID folder sudah tercatat.
+**Folder foto Drive belum diatur** — jangan jalankan `setupDatabase()` secara membabi buta. Periksa Script Properties `DB_ID` dan `FOLDER_FOTO_ID` terlebih dahulu. Jika `DB_ID` tidak ada, hentikan dan pulihkan ID database yang benar sebelum menjalankan setup agar tidak membuat spreadsheet database baru.
 
 **Kamera/GPS tidak muncul** — buka domain Vercel melalui HTTPS, izinkan kamera dan lokasi di browser, dan pastikan perangkat memiliki layanan lokasi aktif.
 
@@ -105,3 +105,31 @@ Setelah mengubah Environment Variables, lakukan redeploy. Jika mengganti secret,
 ## Catatan keamanan
 
 Paket ini adalah baseline aplikasi internal, bukan audit keamanan atau sertifikasi. Sebelum penggunaan resmi, lakukan uji akses lintas akun, uji beban, backup spreadsheet, kebijakan retensi foto, dan review keamanan independen. Jangan membagikan URL spreadsheet, secret, atau akses folder Drive kepada pengguna umum.
+
+
+## H. Catatan optimasi performa (versi responsif)
+
+- Dashboard pimpinan mengambil data sekali, lalu pencarian nama/status/jadwal difilter di browser; mengetik di kotak pencarian tidak lagi memanggil Apps Script berulang kali.
+- Polling dashboard menjadi 30 detik dan berhenti ketika tab browser tidak terlihat. Saat pengguna kembali ke tab, data diperbarui sekali.
+- Apps Script memakai cache baca dalam satu eksekusi request sehingga sheet yang sama tidak dibaca berulang kali pada request yang sama. Cache tidak dipakai lintas request untuk data sesi/otorisasi.
+- Penulisan baris dan pembaruan baris menggunakan operasi batch `setValues` untuk mengurangi panggilan Spreadsheet service.
+- Proxy memiliki batas waktu backend dan mengirim header `Server-Timing` untuk membantu diagnosis.
+- Batas waktu bukan jaminan semua operasi selesai lebih cepat; kecepatan nyata tetap bergantung pada ukuran spreadsheet, koneksi, kuota Google, serta operasi Google Drive saat mengunggah selfie.
+
+### Cara menerapkan pembaruan
+
+1. Cadangkan repository dan project Apps Script saat ini sebelum mengganti file.
+2. Unggah isi folder paket ini ke root repository GitHub, lalu tunggu deployment Vercel selesai. Environment Variables `GAS_WEB_APP_URL` dan `PROXY_SECRET` tidak perlu diubah jika nilainya masih sama.
+3. Buka project Apps Script, ganti isi `Code.gs` dengan seluruh isi `gas/Backend_Combined.gs` dari paket ini. Jangan menambahkan file modul `.gs` lain secara bersamaan jika menggunakan file gabungan.
+4. Simpan, lalu buka **Deploy → Manage deployments → Edit** pada deployment Web App yang sedang digunakan. Pilih **New version**, kemudian Deploy. URL `/exec` tetap dapat dipakai jika deployment yang sama diedit.
+5. Uji login, dashboard, filter, tambah/edit akun, jadwal, absensi masuk dengan selfie/GPS, absensi pulang, dan riwayat. Jangan jalankan `setupDatabase()` ulang untuk pembaruan performa.
+
+
+## I. Catatan versi perbaikan 3 Desember 2026
+
+- Paket ini memakai frontend `app.js` yang memanggil `/api/proxy`; jangan mencampurnya dengan `api.js` versi lama yang memanggil URL Apps Script secara langsung.
+- Polling dashboard 30 detik hanya berjalan ketika tab terlihat. Hasil permintaan dashboard yang lebih lama diabaikan jika pengguna sudah memilih tanggal/permintaan baru.
+- Pencarian nama, status, dan jadwal di monitoring berjalan lokal di browser setelah data dashboard diterima, sehingga pengetikan tidak memanggil Apps Script berulang kali.
+- `doPost(e)` memeriksa event POST; jangan menguji `doPost` dengan tombol Run di editor Apps Script karena event `e` tidak tersedia saat dijalankan manual. Gunakan URL `/exec` atau aplikasi.
+- `setupDatabase()` hanya untuk instalasi awal/pemulihan yang sudah dipastikan. Jangan jalankan untuk pembaruan kode biasa dan jangan menghapus sheet atau akun yang ada.
+- Pemeriksaan statis yang dilakukan: sintaks JavaScript frontend dan proxy valid; semua aksi API yang dipanggil frontend memiliki handler di backend; semua fungsi inline `onclick` yang ditemukan tersedia. Pengujian runtime tetap perlu dilakukan pada deployment dan akun Google pemilik karena izin kamera, GPS, Sheets, dan Drive bergantung pada lingkungan tersebut.
