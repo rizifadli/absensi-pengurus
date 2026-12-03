@@ -133,3 +133,8 @@ Paket ini adalah baseline aplikasi internal, bukan audit keamanan atau sertifika
 - `doPost(e)` memeriksa event POST; jangan menguji `doPost` dengan tombol Run di editor Apps Script karena event `e` tidak tersedia saat dijalankan manual. Gunakan URL `/exec` atau aplikasi.
 - `setupDatabase()` hanya untuk instalasi awal/pemulihan yang sudah dipastikan. Jangan jalankan untuk pembaruan kode biasa dan jangan menghapus sheet atau akun yang ada.
 - Pemeriksaan statis yang dilakukan: sintaks JavaScript frontend dan proxy valid; semua aksi API yang dipanggil frontend memiliki handler di backend; semua fungsi inline `onclick` yang ditemukan tersedia. Pengujian runtime tetap perlu dilakukan pada deployment dan akun Google pemilik karena izin kamera, GPS, Sheets, dan Drive bergantung pada lingkungan tersebut.
+
+
+## Revisi fitur 3 Desember 2026
+
+Lihat `docs/REVISI_FITUR_03_DES_2026.md` untuk perubahan aturan jadwal otomatis seluruh ustadz, pencatatan kelas/jumlah murid, waktu server Asia/Jakarta, dan migrasi kolom absensi yang aman. Jalankan `migrateAbsensiFields()` satu kali setelah memperbarui backend Apps Script.
