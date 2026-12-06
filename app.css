@@ -15,3 +15,22 @@ button[aria-busy="true"]{cursor:progress}
 .table-wrap{-webkit-overflow-scrolling:touch}
 .modal-backdrop{overscroll-behavior:contain}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+
+/* Revisi responsivitas dan performa antarmuka */
+.stats{grid-template-columns:repeat(auto-fit,minmax(138px,1fr))}
+.form-field textarea{width:100%;min-height:76px;resize:vertical;border:1px solid #dfe5df;border-radius:9px;padding:10px 11px;color:var(--ink);font:inherit;outline:none}
+.form-field textarea:focus{border-color:#77aa93;box-shadow:0 0 0 3px #08765a14}
+.modal{width:min(100%,620px);max-height:88dvh;overscroll-behavior:contain}
+.camera{width:100%;aspect-ratio:16/9;max-height:34dvh;min-height:150px;object-fit:cover}
+.modal .form-grid{gap:10px}
+.modal .form-field{min-width:0}
+.actions .btn{flex:0 0 auto}
+@media(max-width:600px){
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .modal-backdrop{padding:8px;align-items:center}
+  .modal{width:100%;max-height:92dvh;padding:13px;border-radius:13px}
+  .camera{max-height:29dvh;min-height:125px}
+  .schedule-card .actions{display:flex;flex-wrap:wrap}
+  .schedule-card .actions .btn{flex:1 1 auto}
+}

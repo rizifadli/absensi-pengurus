@@ -4,7 +4,7 @@ Paket implementasi awal menggunakan **Google Apps Script + Google Sheets + Googl
 
 ## Isi paket
 
-- `index.html`, `app.css`, `app.js` — antarmuka login, pimpinan, ustadz, monitoring, akun, jadwal, penugasan, laporan, kamera, GPS.
+- `index.html`, `app.css`, `app.js` — antarmuka login, pimpinan, ustadz, monitoring, akun, jadwal, penugasan, laporan, kamera, GPS, pilihan status Hadir/Izin/Sakit, dan keterangan opsional.
 - `api/proxy.js` — serverless proxy Vercel. Secret backend hanya berada di environment server Vercel.
 - `vercel.json`, `package.json` — konfigurasi deployment.
 - `gas/` — file backend Google Apps Script. Buat project Apps Script dan salin seluruh file `.gs` di folder ini.
@@ -66,7 +66,7 @@ Setelah mengubah Environment Variables, lakukan redeploy. Jika mengganti secret,
 - Jadwal lintas tengah malam didukung secara dasar untuk identitas tanggal sesi. Uji jadwal Patroli dan aturan toleransinya secara khusus sebelum pemakaian produksi.
 - Permintaan absensi dilindungi `LockService` untuk mengurangi risiko double-submit.
 - Status terlambat dihitung dari jam mulai + toleransi. Jam operasional yang sebenarnya tetap perlu disetel oleh pengelola.
-- Fitur pengajuan izin/sakit, notifikasi WhatsApp, pengenalan wajah, absensi offline, penggajian, dan integrasi akademik tidak termasuk versi awal.
+- Pencatatan status Izin/Sakit tersedia pada revisi ini. Status tersebut menggunakan waktu server dan keterangan opsional, tanpa selfie/GPS; Hadir tetap memerlukan selfie dan validasi GPS. Notifikasi WhatsApp, pengenalan wajah, absensi offline, penggajian, dan integrasi akademik tidak termasuk.
 
 ## F. Checklist pengujian sebelum digunakan
 
@@ -138,3 +138,24 @@ Paket ini adalah baseline aplikasi internal, bukan audit keamanan atau sertifika
 ## Revisi fitur 3 Desember 2026
 
 Lihat `docs/REVISI_FITUR_03_DES_2026.md` untuk perubahan aturan jadwal otomatis seluruh ustadz, pencatatan kelas/jumlah murid, waktu server Asia/Jakarta, dan migrasi kolom absensi yang aman. Jalankan `migrateAbsensiFields()` satu kali setelah memperbarui backend Apps Script.
+
+
+## Revisi tambahan — status absensi, keterangan, radius Unlimited, dan UI
+
+- Pilihan **Hadir** tetap memakai alur absensi masuk yang sudah ada: kelas, jumlah murid hadir, selfie, dan GPS.
+- Pilihan **Izin** dan **Sakit** dicatat dengan waktu server dan keterangan opsional (maksimal 500 karakter). Keduanya tidak meminta selfie/GPS karena merupakan pencatatan pernyataan status oleh pengguna.
+- Kolom `Keterangan` ditambahkan otomatis melalui migrasi skema yang aman.
+- Radius GPS `0` berarti Unlimited (pemeriksaan jarak dilewati). Koordinat pondok tetap wajib tersedia dan akurasi GPS tetap divalidasi.
+- Pencarian monitoring difilter lokal tanpa membangun ulang seluruh panel. Kamera dibuka otomatis saat form Hadir dibuka dan ukuran modal/video disesuaikan untuk desktop/ponsel.
+
+### Menerapkan revisi ini
+
+1. Cadangkan repository dan Apps Script terlebih dahulu.
+2. Unggah isi ZIP revisi ini ke root repository GitHub (jangan unggah folder `aluzlah` sebagai subfolder jika root Vercel sebelumnya langsung menunjuk root repository).
+3. Di Apps Script, gunakan **satu** sumber backend saja: salin seluruh `gas/Backend_Combined.gs` ke `Code.gs`. Jangan menambahkan file `.gs` modular bersamaan dengan file gabungan karena akan menyebabkan deklarasi ganda.
+4. Simpan lalu jalankan fungsi **`migrateAbsensiFields()` satu kali** dari editor Apps Script. Fungsi ini hanya menambahkan kolom `Keterangan` yang belum ada; tidak membuat database baru dan tidak menghapus data lama. Berikan izin jika diminta.
+5. Buka Deploy → Manage deployments → Edit deployment aktif → pilih New version → Deploy. Jika deployment yang sama diedit, URL `/exec` dan `GAS_WEB_APP_URL` tetap sama.
+6. Setelah deployment backend selesai, Vercel akan membangun frontend dari commit GitHub. Tidak perlu mengubah `GAS_WEB_APP_URL` atau `PROXY_SECRET` selama deployment dan secret yang sama tetap digunakan.
+7. Uji Hadir (selfie/GPS), Izin, Sakit, riwayat, monitoring pimpinan, laporan CSV, dan simpan radius `0`. Jangan menjalankan `setupDatabase()` untuk pembaruan ini.
+
+**Catatan operasional:** Izin/Sakit adalah pencatatan mandiri oleh akun yang login, bukan persetujuan pimpinan atau bukti medis. Jika kebijakan pondok membutuhkan persetujuan, perlu dibuat alur persetujuan terpisah.
