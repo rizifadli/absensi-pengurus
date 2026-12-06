@@ -81,3 +81,12 @@ Untuk revisi lanjutan ini, ganti `Drive.gs`, `Absensi.gs`, dan `Database.gs` dar
 Jangan mengganti `Auth.gs` pada revisi ini. Pertahankan versi autentikasi terakhir yang sudah membaca password Pimpinan langsung dari kolom `Password` di sheet `Users`. Setelah mengganti backend, simpan dan deploy sebagai New version. Setelah mengganti frontend, commit/push agar Vercel deploy ulang. Tidak perlu menjalankan `setupDatabase()` atau `createInitialLeader()`.
 
 Catatan: kartu Terlambat/Belum Pulang dan kolom Pulang di panel serta laporan Pimpinan dihilangkan. Data pulang yang sudah ada dan aksi absensi pulang pada halaman Ustadz tetap dipertahankan untuk menjaga kompatibilitas data dan alur lama. Status masuk baru disimpan sebagai HADIR.
+
+
+## Revisi logo dan riwayat ustadz/ustadzah
+- Backend: ganti `Drive.gs` dan `Code.gs` dari paket ini. `Drive.gs` menambahkan penyimpanan logo privat di folder Drive yang sama dengan folder foto (setting `FOLDER_FOTO_ID`), sedangkan `Code.gs` menambahkan action `branding` dan `saveLogo`.
+- Frontend: ganti `app.js` dan `app.css`. Menu Pengaturan Pimpinan memiliki unggah logo PNG/JPG/WEBP maksimal 1 MB. Logo ditampilkan pada halaman login dan header setelah dimuat secara asinkron.
+- Teks identitas menjadi `Portal Absensi Ustadz/Ustadzah`.
+- Tabel Riwayat Kehadiran Ustadz/Ustadzah tidak lagi menampilkan kolom Pulang dan Status Pulang. Data pulang dan fungsi absensi pulang di backend tidak dihapus.
+- Tidak perlu menjalankan `setupDatabase()` atau `createInitialLeader()`. Pastikan setting `FOLDER_FOTO_ID` menunjuk folder Drive yang valid dan Apps Script memiliki izin Drive.
+- Setelah mengganti backend, deploy Apps Script sebagai New version; setelah mengganti frontend, commit/push ke GitHub agar Vercel membangun ulang.
