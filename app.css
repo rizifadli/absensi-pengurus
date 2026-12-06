@@ -44,3 +44,8 @@ button[aria-busy="true"]{cursor:progress}
 .modal-actions .btn{min-width:108px}
 #submitAttendance{min-width:170px}
 #gpsStatus{line-height:1.5;overflow-wrap:anywhere}
+
+
+/* Loading ringan: tidak menahan navigasi atau interaksi */
+.loading-inline{display:flex;align-items:center;justify-content:center;gap:10px;min-height:90px;color:var(--muted);font-size:13px}.loading-dot{width:8px;height:8px;border-radius:50%;background:var(--green2);box-shadow:0 0 0 5px #08765a12;animation:pulse-dot 1.2s ease-in-out infinite}@keyframes pulse-dot{50%{opacity:.35;transform:scale(.85)}}
+@media(prefers-reduced-motion:reduce){.loading-dot{animation:none}}
