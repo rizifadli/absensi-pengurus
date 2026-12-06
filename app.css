@@ -34,3 +34,13 @@ button[aria-busy="true"]{cursor:progress}
   .schedule-card .actions{display:flex;flex-wrap:wrap}
   .schedule-card .actions .btn{flex:1 1 auto}
 }
+
+/* Revisi UI absensi selfie: textarea, indikator wajib, dan kontrol kamera */
+.form-field textarea{width:100%;min-height:76px;resize:vertical;border:1px solid #dfe5df;border-radius:9px;background:#fff;padding:10px 11px;color:var(--ink);font:inherit;line-height:1.45;outline:none}
+.form-field textarea:focus{border-color:#77aa93;box-shadow:0 0 0 3px #08765a14}
+.required-mark{color:#b83e3e;font-size:11px;font-weight:700}
+.camera{display:block}
+.actions .btn{min-height:38px}
+.modal-actions .btn{min-width:108px}
+#submitAttendance{min-width:170px}
+#gpsStatus{line-height:1.5;overflow-wrap:anywhere}
