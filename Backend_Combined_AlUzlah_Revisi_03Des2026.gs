@@ -172,9 +172,17 @@ function saveSchedule_(u,p){
 // Penugasan lama tetap dipertahankan untuk kompatibilitas data, tetapi tidak lagi menjadi syarat absensi.
 function assignStaff_(u,p){requireRole_(u,'PIMPINAN');const schedule=rows_('Jadwal').find(x=>x.JadwalID===p.jadwalId&&x.Status==='AKTIF'),staff=rows_('Users').find(x=>x.UserID===p.userId&&x.Role==='USTADZ'&&x.Status==='AKTIF');if(!schedule||!staff)throw new Error('Jadwal atau akun ustadz tidak valid.');const from=String(p.tanggalMulai||dateKey_(now_())),to=String(p.tanggalSelesai||'');if(to&&to<from)throw new Error('Tanggal selesai tidak boleh sebelum tanggal mulai.');const existing=rows_('JadwalPetugas').find(a=>a.JadwalID===p.jadwalId&&a.UserID===p.userId&&a.Status==='AKTIF'&&(!a.TanggalSelesai||a.TanggalSelesai>=from)&&(!to||a.TanggalMulai<=to));if(existing)throw new Error('Penugasan aktif dengan periode tersebut sudah ada.');const id=id_();append_('JadwalPetugas',{PenugasanID:id,JadwalID:p.jadwalId,UserID:p.userId,TanggalMulai:from,TanggalSelesai:to,Status:'AKTIF',DibuatOleh:u.UserID,CreatedAt:now_()});log_(u.UserID,'TAMBAH_PENUGASAN',staff.Nama+' - '+schedule.NamaJadwal);return id;}
 function removeAssignment_(u,p){requireRole_(u,'PIMPINAN');if(!updateById_('JadwalPetugas','PenugasanID',p.penugasanId,{Status:'NONAKTIF'}))throw new Error('Penugasan tidak ditemukan.');log_(u.UserID,'NONAKTIFKAN_PENUGASAN',p.penugasanId);return true;}
+function scheduleTimeText_(value){
+  if(value instanceof Date)return Utilities.formatDate(value,APP.TZ,'HH:mm');
+  const text=String(value??'').trim();
+  const iso=text.match(/T(\d{2}:\d{2})/);
+  if(iso)return iso[1];
+  const plain=text.match(/^(\d{1,2}):(\d{2})/);
+  return plain?String(plain[1]).padStart(2,'0')+':'+plain[2]:text;
+}
 function scheduleDate_(schedule,now){
-  const today=dateKey_(now),time=Utilities.formatDate(now,APP.TZ,'HH:mm');
-  if(schedule.JamMulai>schedule.JamSelesai&&time<=schedule.JamSelesai){const d=new Date(now.getTime()-86400000);return dateKey_(d);}
+  const today=dateKey_(now),time=Utilities.formatDate(now,APP.TZ,'HH:mm'),start=scheduleTimeText_(schedule.JamMulai),end=scheduleTimeText_(schedule.JamSelesai);
+  if(start>end&&time<=end){const d=new Date(now.getTime()-86400000);return dateKey_(d);}
   return today;
 }
 function dayOfWeekKey_(date){const p=String(date).split('-').map(Number);return String(new Date(Date.UTC(p[0],p[1]-1,p[2],12)).getUTCDay()||7);}
@@ -192,7 +200,7 @@ function todayScheduleForUser_(u){
     const sessionDate=scheduleDate_(s,now);
     if(!scheduleRunsOn_(s,sessionDate))return null;
     const attendance=rows_('Absensi').find(a=>a.UserID===u.UserID&&a.JadwalID===s.JadwalID&&String(a.Tanggal)===sessionDate)||null;
-    return {...s,sessionDate,petugas:users.map(x=>({userId:x.UserID,nama:x.Nama})),ditugaskan:true,absensi:attendance};
+    return {...s,JamMulai:scheduleTimeText_(s.JamMulai),JamSelesai:scheduleTimeText_(s.JamSelesai),sessionDate,petugas:users.map(x=>({userId:x.UserID,nama:x.Nama})),ditugaskan:true,absensi:attendance};
   }).filter(Boolean);
 }
 
@@ -229,9 +237,10 @@ function markAttendance_(u,p,kind){
       if(!kelas||kelas.length>50)throw new Error('Kelas wajib diisi (maksimal 50 karakter).');
       if(!Number.isInteger(jumlah)||jumlah<0||jumlah>1000)throw new Error('Jumlah murid hadir harus berupa bilangan bulat 0–1000.');
       const keterangan=String(p.keterangan||'').trim();if(keterangan.length>500)throw new Error('Keterangan maksimal 500 karakter.');const photo=savePhoto_(p.photo,u.UserID);
-      const time=Utilities.formatDate(now,APP.TZ,'HH:mm:ss'),startParts=s.JamMulai.split(':').map(Number),nowParts=time.split(':').map(Number);
+      const startTime=scheduleTimeText_(s.JamMulai),endTime=scheduleTimeText_(s.JamSelesai);
+      const time=Utilities.formatDate(now,APP.TZ,'HH:mm:ss'),startParts=startTime.split(':').map(Number),nowParts=time.split(':').map(Number);
       const startMinutes=startParts[0]*60+startParts[1],rawNowMinutes=nowParts[0]*60+nowParts[1];
-      const nowMinutes=(s.JamMulai>s.JamSelesai&&Utilities.formatDate(now,APP.TZ,'HH:mm')<=s.JamSelesai)?rawNowMinutes+1440:rawNowMinutes;
+      const nowMinutes=(startTime>endTime&&Utilities.formatDate(now,APP.TZ,'HH:mm')<=endTime)?rawNowMinutes+1440:rawNowMinutes;
       const limitMinutes=startMinutes+Number(s.BatasTerlambatMenit||0),status=nowMinutes<startMinutes||nowMinutes<=limitMinutes?'HADIR':'TERLAMBAT';
       if(a){
         updateById_('Absensi','AbsensiID',a.AbsensiID,{JamMasuk:now,FotoMasuk:photo,LatitudeMasuk:gps.lat,LongitudeMasuk:gps.lng,AkurasiGPSMasuk:gps.accuracy,StatusMasuk:status,JarakDariPondokMasuk:Math.round(gps.distance),Kelas:kelas,JumlahMuridHadir:jumlah,Keterangan:keterangan,UpdatedAt:now});
@@ -265,10 +274,11 @@ function markAttendanceStatus_(u,p){
     if(!isAssigned_(u.UserID,s.JadwalID,date))throw new Error('Akun ustadz tidak aktif atau jadwal tidak berlaku hari ini.');
     const existing=rows_('Absensi').find(x=>x.UserID===u.UserID&&x.JadwalID===s.JadwalID&&String(x.Tanggal)===date);
     if(existing&&existing.JamMasuk)throw new Error('Absensi untuk jadwal ini sudah tercatat.');
-    const row={JamMasuk:now,StatusMasuk:status,Keterangan:keterangan,UpdatedAt:now};
+    const photo=savePhoto_(p.photo,u.UserID);
+    const row={JamMasuk:now,FotoMasuk:photo,StatusMasuk:status,Keterangan:keterangan,UpdatedAt:now};
     if(existing)updateById_('Absensi','AbsensiID',existing.AbsensiID,row);
-    else append_('Absensi',{AbsensiID:id_(),UserID:u.UserID,JadwalID:s.JadwalID,Tanggal:date,JamMasuk:now,FotoMasuk:'',LatitudeMasuk:'',LongitudeMasuk:'',AkurasiGPSMasuk:'',StatusMasuk:status,JamPulang:'',LatitudePulang:'',LongitudePulang:'',AkurasiGPSPulang:'',StatusPulang:'BELUM_PULANG',JarakDariPondokMasuk:'',JarakDariPondokPulang:'',Kelas:'',JumlahMuridHadir:'',Keterangan:keterangan,CreatedAt:now,UpdatedAt:now});
-    log_(u.UserID,'ABSEN_'+status,s.NamaJadwal+' '+date+(keterangan?' | '+keterangan:''));
+    else append_('Absensi',{AbsensiID:id_(),UserID:u.UserID,JadwalID:s.JadwalID,Tanggal:date,JamMasuk:now,FotoMasuk:photo,LatitudeMasuk:'',LongitudeMasuk:'',AkurasiGPSMasuk:'',StatusMasuk:status,JamPulang:'',LatitudePulang:'',LongitudePulang:'',AkurasiGPSPulang:'',StatusPulang:'BELUM_PULANG',JarakDariPondokMasuk:'',JarakDariPondokPulang:'',Kelas:'',JumlahMuridHadir:'',Keterangan:keterangan,CreatedAt:now,UpdatedAt:now});
+    log_(u.UserID,'ABSEN_'+status,s.NamaJadwal+' '+date+(keterangan?' | '+keterangan:' | selfie tersimpan'));
     return {status,time:Utilities.formatDate(now,APP.TZ,'HH:mm:ss'),tanggal:date,keterangan};
   });
 }
