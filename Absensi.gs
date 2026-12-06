@@ -19,10 +19,9 @@ if(keterangan.length>500){
 throw new Error('Keterangan maksimal 500 karakter.');
 }
 const photo=savePhoto_(p.photo,u.UserID);
-const time=Utilities.formatDate(now,APP.TZ,'HH:mm:ss'),startParts=s.JamMulai.split(':').map(Number),nowParts=time.split(':').map(Number);
-const startMinutes=startParts[0]*60+startParts[1],rawNowMinutes=nowParts[0]*60+nowParts[1];
-const nowMinutes=(s.JamMulai>s.JamSelesai&&Utilities.formatDate(now,APP.TZ,'HH:mm')<=s.JamSelesai)?rawNowMinutes+1440:rawNowMinutes;
-const limitMinutes=startMinutes+Number(s.BatasTerlambatMenit||0),status=nowMinutes<startMinutes||nowMinutes<=limitMinutes?'HADIR':'TERLAMBAT';
+const time=Utilities.formatDate(now,APP.TZ,'HH:mm:ss');
+// Kebijakan terbaru: seluruh absensi masuk yang berhasil dicatat berstatus HADIR.
+const status='HADIR';
 if(a){
 updateById_('Absensi','AbsensiID',a.AbsensiID,{
 JamMasuk:now,
@@ -64,7 +63,7 @@ UpdatedAt:now
 });
 }
 log_(u.UserID,'ABSEN_MASUK',s.NamaJadwal+' '+date+' | '+kelas+' | murid hadir '+jumlah);
-return {status,statusLabel:status==='HADIR'?'Hadir':'Terlambat',time,kelas,jumlahMuridHadir:jumlah,tanggal:date};
+return {status,statusLabel:'Hadir',time,kelas,jumlahMuridHadir:jumlah,tanggal:date};
 }
 if(kind==='PULANG'){
 if(!a||!a.JamMasuk)throw new Error('Anda belum melakukan absensi masuk untuk jadwal ini.');
@@ -105,17 +104,19 @@ return {status,statusLabel:status==='IZIN'?'Izin':'Sakit',time,tanggal:date};
 }
 function attendanceHistory_(u,p){
 const all=rows_('Absensi').filter(a=>u.Role==='PIMPINAN'||a.UserID===u.UserID),users=rows_('Users'),schedules=rows_('Jadwal');
-return all.filter(a=>(!p.from||dateOnly_(a.Tanggal)>=dateOnly_(p.from))&&(!p.to||dateOnly_(a.Tanggal)<=dateOnly_(p.to))&&(!p.userId||a.UserID===p.userId)&&(!p.jadwalId||a.JadwalID===p.jadwalId)&&(!p.status||a.StatusMasuk===p.status))
+return all.filter(a=>(!p.from||dateOnly_(a.Tanggal)>=dateOnly_(p.from))&&(!p.to||dateOnly_(a.Tanggal)<=dateOnly_(p.to))&&(!p.userId||a.UserID===p.userId)&&(!p.jadwalId||a.JadwalID===p.jadwalId)&&(!p.status||a.StatusMasuk===p.status||(p.status==='HADIR'&&a.StatusMasuk==='TERLAMBAT')))
 .sort((a,b)=>String(b.Tanggal).localeCompare(String(a.Tanggal))||String(b.JamMasuk).localeCompare(String(a.JamMasuk)))
-.map(a=>{const x=users.find(z=>z.UserID===a.UserID),s=schedules.find(z=>z.JadwalID===a.JadwalID),o={...a,namaUstadz:x?x.Nama:'-',namaJadwal:s?s.NamaJadwal:'-'};if(u.Role!=='PIMPINAN'){delete o.FotoMasuk;delete o.LatitudeMasuk;delete o.LongitudeMasuk;delete o.AkurasiGPSMasuk;delete o.JarakDariPondokMasuk;delete o.LatitudePulang;delete o.LongitudePulang;delete o.AkurasiGPSPulang;delete o.JarakDariPondokPulang;}return o;});
+.map(a=>{const x=users.find(z=>z.UserID===a.UserID),s=schedules.find(z=>z.JadwalID===a.JadwalID),o={...a,StatusMasuk:a.StatusMasuk==='TERLAMBAT'?'HADIR':a.StatusMasuk,namaUstadz:x?x.Nama:'-',namaJadwal:s?s.NamaJadwal:'-'};if(u.Role!=='PIMPINAN'){delete o.FotoMasuk;delete o.LatitudeMasuk;delete o.LongitudeMasuk;delete o.AkurasiGPSMasuk;delete o.JarakDariPondokMasuk;delete o.LatitudePulang;delete o.LongitudePulang;delete o.AkurasiGPSPulang;delete o.JarakDariPondokPulang;}return o;});
 }
 function photoForAdmin_(u,p){requireRole_(u,'PIMPINAN');const a=rows_('Absensi').find(x=>String(x.AbsensiID)===String(p.absensiId));if(!a)throw new Error('Data absensi tidak ditemukan.');const file=resolveAttendancePhotoFile_(a);if(!file)throw new Error('Foto selfie tidak ditemukan di folder Drive. Periksa folder foto dan data absensi.');return photoData_(file);}
 function dashboardAdmin_(u,p){
 requireRole_(u,'PIMPINAN');
 const date=String(p.date||dateKey_(now_())),users=activeUstadz_(),schedules=rows_('Jadwal').filter(s=>scheduleRunsOn_(s,date)),abs=rows_('Absensi').filter(x=>dateOnly_(x.Tanggal)===dateOnly_(date)),todayRows=[];
+// Indeks absensi sekali agar dashboard tidak mencari ulang seluruh baris untuk setiap ustadz/jadwal.
+const attendanceByKey=new Map(abs.map(x=>[String(x.UserID)+'|'+String(x.JadwalID),x]));
 schedules.forEach(s=>users.forEach(user=>{
-const a=abs.find(x=>x.UserID===user.UserID&&x.JadwalID===s.JadwalID);
-todayRows.push({absensiId:a?a.AbsensiID:'',userId:user.UserID,namaUstadz:user.Nama,namaJadwal:s.NamaJadwal,jadwalId:s.JadwalID,jamMasuk:a&&a.JamMasuk?Utilities.formatDate(new Date(a.JamMasuk),APP.TZ,'HH:mm'):'-',statusMasuk:a&&a.JamMasuk?a.StatusMasuk:'BELUM_ABSEN',jamPulang:a&&a.JamPulang?Utilities.formatDate(new Date(a.JamPulang),APP.TZ,'HH:mm'):'-',statusPulang:a&&a.JamPulang?a.StatusPulang:'BELUM_PULANG',fotoAda:!!(a&&a.FotoMasuk),keterangan:a?a.Keterangan||'':'',kelas:a?a.Kelas||'':'',jumlahMuridHadir:a&&a.JumlahMuridHadir!==''&&a.JumlahMuridHadir!==undefined?Number(a.JumlahMuridHadir):null,jarak:a?a.JarakDariPondokMasuk:''});
+const a=attendanceByKey.get(String(user.UserID)+'|'+String(s.JadwalID))||null;
+todayRows.push({absensiId:a?a.AbsensiID:'',userId:user.UserID,namaUstadz:user.Nama,namaJadwal:s.NamaJadwal,jadwalId:s.JadwalID,jamMasuk:a&&a.JamMasuk?Utilities.formatDate(new Date(a.JamMasuk),APP.TZ,'HH:mm'):'-',statusMasuk:a&&a.JamMasuk?(a.StatusMasuk==='TERLAMBAT'?'HADIR':a.StatusMasuk):'BELUM_ABSEN',fotoAda:!!(a&&a.FotoMasuk),keterangan:a?a.Keterangan||'':'',kelas:a?a.Kelas||'':'',jumlahMuridHadir:a&&a.JumlahMuridHadir!==''&&a.JumlahMuridHadir!==undefined?Number(a.JumlahMuridHadir):null,jarak:a?a.JarakDariPondokMasuk:''});
 }));
 return {
 date,
@@ -125,10 +126,6 @@ totalPemeriksaan:todayRows.length,
 
 hadir:todayRows.filter(
 x=>x.statusMasuk==='HADIR'
-).length,
-
-terlambat:todayRows.filter(
-x=>x.statusMasuk==='TERLAMBAT'
 ).length,
 
 izin:todayRows.filter(
@@ -143,10 +140,6 @@ belumAbsen:todayRows.filter(
 x=>x.statusMasuk==='BELUM_ABSEN'
 ).length,
 
-belumPulang:todayRows.filter(
-x=>['HADIR','TERLAMBAT'].includes(x.statusMasuk)&&
-x.statusPulang!=='SUDAH_PULANG'
-).length,
 
 rows:todayRows,
 schedules

@@ -62,3 +62,6 @@ button[aria-busy="true"]{cursor:progress}
   .admin-photo-view{min-height:180px;max-height:75dvh}
   .admin-photo-view img{max-height:70dvh}
 }
+
+/* Tampilan foto Pimpinan: placeholder instan dan gambar menyesuaikan layar. */
+.admin-photo-preview{display:block;width:100%;max-height:72dvh;object-fit:contain;border-radius:10px;background:#101a16}.modal #photoLoading{width:100%;min-height:220px;max-height:76dvh;overflow:auto;background:#f6f8f5;border-radius:12px;padding:10px}.modal #photoLoading:has(.admin-photo-preview){background:#101a16}

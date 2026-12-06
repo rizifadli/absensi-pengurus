@@ -20,16 +20,18 @@ function savePhoto_(dataUrl,userId){
 function resolveAttendancePhotoFile_(attendance){
   if(!attendance)return null;
   const raw=String(attendance.FotoMasuk||'').trim();
-  if(raw){
+  if(raw&&/^[A-Za-z0-9_-]{20,}$/.test(raw)){
     try{return DriveApp.getFileById(raw);}catch(err){/* lanjutkan pemulihan data lama */}
   }
   const folderId=setting_('FOLDER_FOTO_ID');
   if(!folderId||!attendance.UserID)return null;
-  const folder=DriveApp.getFolderById(folderId);
+  DriveApp.getFolderById(folderId); // pastikan folder valid dan dapat diakses
   const prefix='selfie_'+String(attendance.UserID)+'_';
+  const safePrefix=prefix.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
   const target=attendance.JamMasuk?new Date(attendance.JamMasuk).getTime():NaN;
   let best=null,bestDiff=Number.POSITIVE_INFINITY;
-  const files=folder.getFiles();
+  // Cari hanya file milik UserID ini, tidak memindai seluruh isi folder.
+  const files=DriveApp.searchFiles("'"+folderId+"' in parents and trashed = false and name contains '"+safePrefix+"'");
   while(files.hasNext()){
     const file=files.next();
     if(!file.getName().startsWith(prefix))continue;

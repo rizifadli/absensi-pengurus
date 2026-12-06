@@ -64,3 +64,20 @@ Pemeriksaan yang dilakukan pada paket: pemeriksaan sintaks JavaScript frontend d
 - Jika file selfie tidak ditemukan di folder yang ditentukan atau tidak ada dalam rentang waktu yang wajar, sistem menampilkan pesan foto tidak ditemukan, bukan mencoba membuka timestamp sebagai ID Drive.
 
 Untuk revisi lanjutan ini, ganti `Drive.gs`, `Absensi.gs`, dan `Database.gs` dari paket. Di frontend ganti `app.js` dan `app.css`. `Auth.gs` tetap pertahankan versi login Pimpinan plain-text Sheets.
+
+
+## Revisi tampilan monitoring 7 Desember 2026
+- Status absensi masuk baru ditetapkan sebagai HADIR; catatan lama TERLAMBAT ditampilkan sebagai HADIR di tampilan.
+- Kartu Terlambat, Belum Pulang, dan kolom Pulang di Monitoring Pimpinan dihilangkan. Data/fungsi pulang yang lama tetap disimpan agar tidak menghapus data historis.
+- Modal foto tampil lebih cepat dengan indikator memuat, cache foto dalam sesi, dan pencarian fallback Drive yang dibatasi ke file milik ustadz terkait.
+- Pengambilan data dashboard tetap melalui API; kecepatan aktual dipengaruhi waktu respons Apps Script, Sheets, Drive, dan jaringan.
+
+
+## File yang diganti untuk revisi ini
+**Google Apps Script:** ganti seluruh isi `Absensi.gs` dan `Drive.gs` dari folder `backend`.
+
+**GitHub/Vercel:** ganti seluruh isi `app.js` dan `app.css` dari folder `frontend`.
+
+Jangan mengganti `Auth.gs` pada revisi ini. Pertahankan versi autentikasi terakhir yang sudah membaca password Pimpinan langsung dari kolom `Password` di sheet `Users`. Setelah mengganti backend, simpan dan deploy sebagai New version. Setelah mengganti frontend, commit/push agar Vercel deploy ulang. Tidak perlu menjalankan `setupDatabase()` atau `createInitialLeader()`.
+
+Catatan: kartu Terlambat/Belum Pulang dan kolom Pulang di panel serta laporan Pimpinan dihilangkan. Data pulang yang sudah ada dan aksi absensi pulang pada halaman Ustadz tetap dipertahankan untuk menjaga kompatibilitas data dan alur lama. Status masuk baru disimpan sebagai HADIR.
