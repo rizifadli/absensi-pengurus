@@ -31,3 +31,27 @@ Hadir, Izin, dan Sakit mewajibkan selfie. Keterangan berada di bawah bagian self
 ## Catatan backend yang diselaraskan
 - Baris `return markAttendanceStatus_(u,p);` duplikat yang tidak terjangkau di `dispatch_()` dibuang; satu `case attendanceStatus` tetap ada.
 - `markAttendanceStatus_()` menyimpan foto dan keterangan; schema `Absensi` harus memiliki `FotoMasuk` dan `Keterangan`. Jalankan migrasi/setup sesuai kondisi database sebelum digunakan.
+
+## Perbaikan login agar memakai akun yang sudah ada di Google Sheets
+
+Login sekarang mencari username pada kolom `Users.Username` untuk semua peran, termasuk PIMPINAN. Untuk akun lama, password diverifikasi terhadap kolom `Users.Password` yang sudah terisi. Untuk akun baru yang disimpan dengan hash, sistem memakai `PasswordHash` dan `PasswordSalt`. Tidak perlu membuat ulang akun, mengubah username, atau mengisi Script Properties `ADMIN_USERNAME` / `ADMIN_PASSWORD`.
+
+Saat pengguna mengganti password melalui menu Profil, kolom `Password` dikosongkan dan password baru disimpan dalam bentuk hash pada `PasswordHash`/`PasswordSalt`. Kolom password lama yang tersimpan sebagai teks biasa hanya dipakai untuk kompatibilitas login akun lama; disarankan setelah berhasil masuk, pengguna mengganti password agar tersimpan dalam bentuk hash.
+
+
+Catatan login Pimpinan: role PIMPINAN memverifikasi Username dan Password langsung dari sheet Users kolom Username dan Password. Role PIMPINAN tidak menggunakan PasswordHash/PasswordSalt. Jika Pimpinan mengganti password melalui aplikasi, nilai baru disimpan langsung pada kolom Password. Role USTADZ tetap memakai mekanisme hash sistem.
+
+## Revisi monitoring, bukti selfie, dan kamera (7 Desember 2026)
+
+Perubahan pada paket ini:
+- Normalisasi nilai `Tanggal` dari Google Sheets agar data absensi yang tersimpan sebagai Date/ISO tetap cocok dengan tanggal pilihan di monitoring dan laporan.
+- Dashboard Pimpinan kini menyertakan keterangan absensi dan status bukti selfie.
+- Pemantauan dashboard meminta data baru setiap 20 detik dan tombol Segarkan melewati cache browser.
+- Pimpinan dapat membuka bukti selfie melalui aksi `photo` yang dibatasi untuk role `PIMPINAN`.
+- Modal kamera dan tampilan foto diperbesar agar selfie lebih jelas.
+
+Untuk menerapkan pembaruan ini, ganti isi file Apps Script `Database.gs` dan `Absensi.gs` dengan versi dari folder `backend` paket ini. Pertahankan `Auth.gs` versi login Pimpinan yang membaca username/password dari kolom `Users.Username` dan `Users.Password`. Di proyek frontend Vercel, ganti `app.js` dan `app.css` dengan versi dari folder `frontend`, lalu commit/push agar Vercel melakukan deployment.
+
+Pastikan deployment Apps Script Web App tetap memiliki akses Drive ke folder foto (umumnya dijalankan sebagai pemilik/deployer) agar endpoint foto dapat membaca file selfie. Jangan ubah folder foto menjadi publik. Fungsi foto tetap memeriksa role PIMPINAN sebelum mengirimkan gambar.
+
+Pemeriksaan yang dilakukan pada paket: pemeriksaan sintaks JavaScript frontend dan gabungan modul backend. Belum dilakukan pengujian langsung terhadap Spreadsheet, Drive, deployment Apps Script, atau situs Vercel milik pengguna.

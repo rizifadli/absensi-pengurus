@@ -49,3 +49,16 @@ button[aria-busy="true"]{cursor:progress}
 /* Loading ringan: tidak menahan navigasi atau interaksi */
 .loading-inline{display:flex;align-items:center;justify-content:center;gap:10px;min-height:90px;color:var(--muted);font-size:13px}.loading-dot{width:8px;height:8px;border-radius:50%;background:var(--green2);box-shadow:0 0 0 5px #08765a12;animation:pulse-dot 1.2s ease-in-out infinite}@keyframes pulse-dot{50%{opacity:.35;transform:scale(.85)}}
 @media(prefers-reduced-motion:reduce){.loading-dot{animation:none}}
+
+
+/* Revisi kamera dan pratinjau foto: area lebih besar pada desktop dan ponsel */
+.modal:has(#cameraVideo){width:min(94vw,900px);max-height:96dvh;padding:20px}
+.modal:has(#cameraVideo) .camera{width:100%;aspect-ratio:4/3;max-height:62dvh;min-height:280px;object-fit:contain;background:#101a16}
+.admin-photo-view{display:grid;place-items:center;width:100%;min-height:240px;max-height:76dvh;overflow:auto;background:#101a16;border-radius:12px;padding:8px}
+.admin-photo-view img{display:block;width:100%;height:auto;max-height:72dvh;object-fit:contain;border-radius:8px}
+@media(max-width:600px){
+  .modal:has(#cameraVideo){width:100%;max-height:96dvh;padding:12px}
+  .modal:has(#cameraVideo) .camera{min-height:230px;max-height:58dvh;aspect-ratio:3/4;object-fit:cover}
+  .admin-photo-view{min-height:180px;max-height:75dvh}
+  .admin-photo-view img{max-height:70dvh}
+}

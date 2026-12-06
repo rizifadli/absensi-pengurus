@@ -50,6 +50,7 @@ append_('Pengaturan',{Key:key,Value:value,Keterangan:desc||''});
 }
 function now_(){return new Date();}
 function dateKey_(d){return Utilities.formatDate(d,APP.TZ,'yyyy-MM-dd');}
+function dateOnly_(value){if(value instanceof Date)return Utilities.formatDate(value,APP.TZ,'yyyy-MM-dd');const s=String(value==null?'':value).trim();const m=s.match(/^(\d{4}-\d{2}-\d{2})/);return m?m[1]:s;}
 function id_(){return Utilities.getUuid();}
 function log_(userId,action,detail){try{append_('LogAktivitas',{LogID:id_(),UserID:userId||'',Aktivitas:action,Detail:String(detail||''),Waktu:now_(),IPAddress:''});}catch(e){console.error(e);}}
 function withLock_(fn){const l=LockService.getScriptLock();l.waitLock(20000);try{return fn();}finally{l.releaseLock();}}
