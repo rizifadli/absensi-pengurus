@@ -50,8 +50,17 @@ Perubahan pada paket ini:
 - Pimpinan dapat membuka bukti selfie melalui aksi `photo` yang dibatasi untuk role `PIMPINAN`.
 - Modal kamera dan tampilan foto diperbesar agar selfie lebih jelas.
 
-Untuk menerapkan pembaruan ini, ganti isi file Apps Script `Database.gs` dan `Absensi.gs` dengan versi dari folder `backend` paket ini. Pertahankan `Auth.gs` versi login Pimpinan yang membaca username/password dari kolom `Users.Username` dan `Users.Password`. Di proyek frontend Vercel, ganti `app.js` dan `app.css` dengan versi dari folder `frontend`, lalu commit/push agar Vercel melakukan deployment.
+Untuk menerapkan pembaruan ini, ganti isi file Apps Script `Database.gs`, `Absensi.gs`, dan `Drive.gs` dengan versi dari folder `backend` paket ini. Pertahankan `Auth.gs` versi login Pimpinan yang membaca username/password dari kolom `Users.Username` dan `Users.Password`. Di proyek frontend Vercel, ganti `app.js` dan `app.css` dengan versi dari folder `frontend`, lalu commit/push agar Vercel melakukan deployment.
 
 Pastikan deployment Apps Script Web App tetap memiliki akses Drive ke folder foto (umumnya dijalankan sebagai pemilik/deployer) agar endpoint foto dapat membaca file selfie. Jangan ubah folder foto menjadi publik. Fungsi foto tetap memeriksa role PIMPINAN sebelum mengirimkan gambar.
 
 Pemeriksaan yang dilakukan pada paket: pemeriksaan sintaks JavaScript frontend dan gabungan modul backend. Belum dilakukan pengujian langsung terhadap Spreadsheet, Drive, deployment Apps Script, atau situs Vercel milik pengguna.
+
+
+## Perbaikan foto invalid dan percepatan monitoring (revisi lanjutan)
+- `Drive.gs` sekarang memvalidasi ID file Drive dan menyediakan pemulihan untuk catatan lama ketika kolom `FotoMasuk` berisi timestamp, bukan ID file. Pemulihan mencari file selfie privat di folder yang ditentukan oleh `FOLDER_FOTO_ID`, berdasarkan awalan nama file milik UserID dan waktu absensi terdekat (maksimal selisih 30 menit).
+- Endpoint foto tetap hanya dapat dipanggil oleh PIMPINAN; file tidak perlu dibuat publik.
+- Pemantauan dashboard memakai cache baca singkat untuk menghindari permintaan berulang yang tidak perlu. Tombol Segarkan tetap memaksa permintaan terbaru.
+- Jika file selfie tidak ditemukan di folder yang ditentukan atau tidak ada dalam rentang waktu yang wajar, sistem menampilkan pesan foto tidak ditemukan, bukan mencoba membuka timestamp sebagai ID Drive.
+
+Untuk revisi lanjutan ini, ganti `Drive.gs`, `Absensi.gs`, dan `Database.gs` dari paket. Di frontend ganti `app.js` dan `app.css`. `Auth.gs` tetap pertahankan versi login Pimpinan plain-text Sheets.

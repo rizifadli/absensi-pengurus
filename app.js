@@ -40,10 +40,10 @@ function bindTabs(fn){document.querySelectorAll('[data-tab]').forEach(b=>{b.oncl
 async function renderAdmin(tab=state.tab){state.tab=tab;clearInterval(state.adminTimer);shell(`<main class="container"><div class="welcome"><div><h1>Panel Pimpinan</h1><div class="muted small">Monitoring kehadiran & manajemen operasional pondok</div></div><div class="clock" id="nowClock">${new Date().toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})}</div></div><div id="adminContent"><div class="loading-inline"><span class="loading-dot"></span> Menyiapkan tampilan...</div></div></main>`);await loadAdminTab(tab);if(tab==='monitor')state.adminTimer=setInterval(()=>{if(document.visibilityState==='visible'&&state.tab==='monitor')loadAdminTab('monitor',true)},20000)}
 async function loadAdminTab(tab,silent=false){bindTabs(t=>renderAdmin(t));try{if(tab==='monitor')await adminMonitor(silent);else if(tab==='users')await adminUsers();else if(tab==='schedules')await adminSchedules();else if(tab==='reports')await adminReports();else if(tab==='settings')await adminSettings();else if(tab==='profile')adminProfile();bindTabs(t=>renderAdmin(t));}catch(e){if(!silent)$('#adminContent').innerHTML=`<div class="panel"><div class="empty">${esc(e.message)}<br><button class="btn" onclick="renderAdmin('${tab}')">Coba lagi</button></div></div>`;else console.warn(e)}}
 function adminTabs(active){return tabBar([['monitor','Monitoring Absensi'],['users','Data & Akun Ustadz'],['schedules','Jadwal Kegiatan'],['reports','Laporan'],['settings','Pengaturan'],['profile','Akun Pimpinan']],active)}
-async function adminMonitor(silent=false){
+async function adminMonitor(silent=false,forceFresh=false){
   const date=$('#filterDate')?.value||new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
   if(state.adminRequest){if(silent)return state.adminRequest;}
-  const request=api('adminDashboard',{date},{fresh:true}); state.adminRequest=request;
+  const request=api('adminDashboard',{date},{fresh:forceFresh}); state.adminRequest=request;
   try{const d=await request;if(state.tab!=='monitor'||state.adminRequest!==request)return;state.adminDashboard=d;renderAdminMonitor();}
   catch(e){if(!silent)throw e;console.warn('Pembaruan monitoring gagal:',e.message);}
   finally{if(state.adminRequest===request)state.adminRequest=null;}
@@ -63,7 +63,7 @@ function renderAdminMonitor(){
   $('#filterSchedule').onchange=()=>{$('#adminRows').innerHTML=adminRowsHtml()};
   $('#filterStatus').onchange=()=>{$('#adminRows').innerHTML=adminRowsHtml()};
   $('#searchName').oninput=()=>{$('#adminRows').innerHTML=adminRowsHtml()};
-  $('#refreshAdmin').onclick=()=>adminMonitor();
+  $('#refreshAdmin').onclick=()=>adminMonitor(false,true);
   $('#adminRows').onclick=e=>{const b=e.target.closest('[data-photo]');if(b)showPhoto(b.dataset.photo)};
 }
 async function showPhoto(id){try{const src=await api('photo',{absensiId:id},{fresh:true});modal(`<div class="modal-head"><h2>Bukti Selfie Absensi</h2><button class="close" onclick="closeModal()">×</button></div><div class="admin-photo-view"><img src="${src}" alt="Bukti selfie ustadz"></div><div class="modal-actions"><button class="btn" onclick="closeModal()">Tutup</button></div>`)}catch(e){toast(e.message,true)}}

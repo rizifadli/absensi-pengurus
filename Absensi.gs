@@ -109,7 +109,7 @@ return all.filter(a=>(!p.from||dateOnly_(a.Tanggal)>=dateOnly_(p.from))&&(!p.to|
 .sort((a,b)=>String(b.Tanggal).localeCompare(String(a.Tanggal))||String(b.JamMasuk).localeCompare(String(a.JamMasuk)))
 .map(a=>{const x=users.find(z=>z.UserID===a.UserID),s=schedules.find(z=>z.JadwalID===a.JadwalID),o={...a,namaUstadz:x?x.Nama:'-',namaJadwal:s?s.NamaJadwal:'-'};if(u.Role!=='PIMPINAN'){delete o.FotoMasuk;delete o.LatitudeMasuk;delete o.LongitudeMasuk;delete o.AkurasiGPSMasuk;delete o.JarakDariPondokMasuk;delete o.LatitudePulang;delete o.LongitudePulang;delete o.AkurasiGPSPulang;delete o.JarakDariPondokPulang;}return o;});
 }
-function photoForAdmin_(u,p){requireRole_(u,'PIMPINAN');const a=rows_('Absensi').find(x=>x.AbsensiID===p.absensiId);if(!a||!a.FotoMasuk)throw new Error('Foto tidak ditemukan.');return photoData_(a.FotoMasuk);}
+function photoForAdmin_(u,p){requireRole_(u,'PIMPINAN');const a=rows_('Absensi').find(x=>String(x.AbsensiID)===String(p.absensiId));if(!a)throw new Error('Data absensi tidak ditemukan.');const file=resolveAttendancePhotoFile_(a);if(!file)throw new Error('Foto selfie tidak ditemukan di folder Drive. Periksa folder foto dan data absensi.');return photoData_(file);}
 function dashboardAdmin_(u,p){
 requireRole_(u,'PIMPINAN');
 const date=String(p.date||dateKey_(now_())),users=activeUstadz_(),schedules=rows_('Jadwal').filter(s=>scheduleRunsOn_(s,date)),abs=rows_('Absensi').filter(x=>dateOnly_(x.Tanggal)===dateOnly_(date)),todayRows=[];
