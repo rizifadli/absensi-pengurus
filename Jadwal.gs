@@ -41,7 +41,7 @@ const now=now_(),users=activeUstadz_();
 return rows_('Jadwal').filter(s=>s.Status==='AKTIF').map(s=>{
 const sessionDate=scheduleDate_(s,now);
 if(!scheduleRunsOn_(s,sessionDate))return null;
-const attendance=rows_('Absensi').find(a=>a.UserID===u.UserID&&a.JadwalID===s.JadwalID&&String(a.Tanggal)===sessionDate)||null;
+const attendance=findAttendanceForSession_(u.UserID,s.JadwalID,sessionDate);
 return {...s,sessionDate,petugas:users.map(x=>({userId:x.UserID,nama:x.Nama})),ditugaskan:true,absensi:attendance};
 }).filter(Boolean);
 }
