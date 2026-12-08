@@ -77,3 +77,6 @@ button[aria-busy="true"]{cursor:progress}
 #logoForm{flex:1;min-width:min(100%,280px)}
 #logoFile{max-width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;background:#fff}
 @media(max-width:600px){.logo-settings{align-items:flex-start;flex-direction:column}.logo-preview-wrap .brand-mark{flex-basis:64px;width:64px;height:64px}}
+
+/* Filter riwayat ustadz: ringkas dan responsif */
+.history-filters{align-items:center}.history-filters select{min-width:140px}.history-filters .field{flex:0 1 210px;min-width:160px}.history-filters .btn{min-height:39px}@media(max-width:600px){.history-filters>*{flex:1 1 100%!important;width:100%}.history-filters select,.history-filters .field{min-width:0}}
