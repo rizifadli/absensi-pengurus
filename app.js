@@ -84,8 +84,20 @@ async function doLogin(e){
     state.token=d.token;
     state.user=d.user;
     localStorage.setItem('aluzlah_token',d.token);
+    localStorage.setItem('aluzlah_token_exp',String(Date.now()+30*24*3600*1000));
     writeStore('user',d.user);
-    renderHome();
+    if(d.user?.role==='PIMPINAN'){
+      const todayKey=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+      const homePromise=renderHome();
+      api('adminDashboard',{date:todayKey},{fresh:true}).then(dash=>{
+        state.adminDashboard=dash;
+        writeStore('adminDashboard',dash);
+        if(state.tab==='monitor'&&state.user?.role==='PIMPINAN')renderAdminMonitor();
+      }).catch(()=>{});
+      await homePromise;
+    }else{
+      await renderHome();
+    }
   }catch(x){toast(x.message,true)}
   finally{setBusy(b,false)}
 }
@@ -95,6 +107,7 @@ async function logout(){
   state.token='';state.user=null;state.scheduleData=null;state.adminDashboard=null;state.usersData=null;state.schedulesListData=null;state.settingsData=null;state.historyData=null;
   state.apiCache.clear();state.apiPending.clear();
   localStorage.removeItem('aluzlah_token');
+  localStorage.removeItem('aluzlah_token_exp');
   clearAppStorage();
   clearInterval(state.adminTimer);clearInterval(state.ustadzTimer);stopCamera();
   loginView();
@@ -111,10 +124,18 @@ function prefetchAdminData(){
 async function renderAdmin(tab=state.tab){
   state.tab=tab;
   clearInterval(state.adminTimer);
-  shell(`<main class="container"><div class="welcome"><div><h1>Panel Pimpinan</h1><div class="muted small">Monitoring kehadiran & manajemen operasional pondok</div></div><div class="clock" id="nowClock">${new Date().toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})}</div></div><div id="adminContent"><div class="loading-inline"><span class="loading-dot"></span> Menyiapkan tampilan...</div></div></main>`);
-  await loadAdminTab(tab);
+  const todayKey=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  const hasCachedMonitor=(tab==='monitor'&&state.adminDashboard&&state.adminDashboard.date===todayKey);
+  shell(`<main class="container"><div class="welcome"><div><h1>Panel Pimpinan</h1><div class="muted small">Monitoring kehadiran & manajemen operasional pondok</div></div><div class="clock" id="nowClock">${new Date().toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})}</div></div><div id="adminContent">${hasCachedMonitor?'':`<div class="loading-inline"><span class="loading-dot"></span> Menyiapkan tampilan...</div>`}</div></main>`);
+  if(hasCachedMonitor){
+    renderAdminMonitor();
+    bindTabs(t=>renderAdmin(t));
+    adminMonitor(true,false).catch(()=>{});
+  }else{
+    await loadAdminTab(tab);
+  }
   if(tab==='monitor')state.adminTimer=setInterval(()=>{if(document.visibilityState==='visible'&&state.tab==='monitor')loadAdminTab('monitor',true)},20000);
-  setTimeout(prefetchAdminData,150);
+  prefetchAdminData();
 }
 async function loadAdminTab(tab,silent=false){bindTabs(t=>renderAdmin(t));try{if(tab==='monitor')await adminMonitor(silent);else if(tab==='users')await adminUsers();else if(tab==='schedules')await adminSchedules();else if(tab==='reports')await adminReports();else if(tab==='settings')await adminSettings();else if(tab==='profile')adminProfile();bindTabs(t=>renderAdmin(t));}catch(e){if(!silent)$('#adminContent').innerHTML=`<div class="panel"><div class="empty">${esc(e.message)}<br><button class="btn" onclick="renderAdmin('${tab}')">Coba lagi</button></div></div>`;else console.warn(e)}}
 function adminTabs(active){return tabBar([['monitor','Monitoring Absensi'],['users','Data & Akun Ustadz'],['schedules','Jadwal Kegiatan'],['reports','Laporan'],['settings','Pengaturan'],['profile','Akun Pimpinan']],active)}
@@ -357,7 +378,16 @@ function ustadzProfile(){const u=state.user;$('#ustadzContent').innerHTML=`${ust
 function modal(html){closeModal();const wrap=document.createElement('div');wrap.id='modalRoot';wrap.className='modal-backdrop';wrap.innerHTML=`<section class="modal">${html}</section>`;wrap.addEventListener('click',e=>{if(e.target===wrap){closeModal();stopCamera()}});document.body.appendChild(wrap)}
 function closeModal(){document.querySelector('#modalRoot')?.remove();stopCamera()}
 async function boot(){
-  if(!state.token){loginView();return}
+  const exp=Number(localStorage.getItem('aluzlah_token_exp')||'0');
+  if(!state.token||(exp&&Date.now()>exp)){
+    localStorage.removeItem('aluzlah_token');
+    localStorage.removeItem('aluzlah_token_exp');
+    clearAppStorage();
+    state.token='';
+    state.user=null;
+    loginView();
+    return;
+  }
   if(state.user){
     renderHome();
     api('me',{},{fresh:true}).then(u=>{
